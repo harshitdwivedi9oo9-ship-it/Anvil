@@ -98,6 +98,8 @@ async def _grade(
     generating: bool,
     model_factory: Any,
     cost_usd: float | None = None,
+    tokens_in: int | None = None,
+    tokens_out: int | None = None,
 ) -> tuple[dict[str, Any], dict[str, str], float]:
     """Run `graders` over one output. Returns (scores, reasoning, judge cost)."""
     scores: dict[str, Any] = {}
@@ -114,6 +116,8 @@ async def _grade(
         metadata=meta,
         model_factory=model_factory,
         cost_usd=cost_usd,
+        tokens_in=tokens_in,
+        tokens_out=tokens_out,
     )
     for spec in graders:
         name = spec.get("name", "")
@@ -190,7 +194,14 @@ async def _run_item(run: dict, item: dict, model_factory: Any) -> dict:
 
     if error is None:
         scores, reasoning, judge_cost = await _grade(
-            item, output, graders, generating, model_factory, cost_usd=target_cost
+            item,
+            output,
+            graders,
+            generating,
+            model_factory,
+            cost_usd=target_cost,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
         )
 
     cost = target_cost

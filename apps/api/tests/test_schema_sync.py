@@ -125,3 +125,14 @@ def test_allowed_tools_config_validation():
         {"allowed": ["search"], "extra": True},
     ):
         assert validate_grader_config(name, invalid_config) is not None
+
+
+def test_token_budget_config_validation():
+    from anvil_api.services.graders_catalog import builtin_names, validate_grader_config
+
+    assert "token_budget" in builtin_names()
+    assert validate_grader_config("token_budget", {"max_total_tokens": 100}) is None
+    assert validate_grader_config("token_budget", {"max_output_tokens": 100}) is None
+    assert validate_grader_config("token_budget", {}) is not None
+    assert validate_grader_config("token_budget", {"max_total_tokens": 0}) is not None
+    assert validate_grader_config("token_budget", {"max_total_tokens": 100, "extra": 1}) is not None

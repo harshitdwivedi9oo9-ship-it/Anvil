@@ -120,6 +120,8 @@ async def score_trace(monitor: dict, trace: dict, model_factory=None) -> dict:
         metadata=trace.get("metadata"),
         model_factory=model_factory,
         cost_usd=float(raw_cost) if raw_cost is not None else None,
+        tokens_in=trace.get("total_tokens_in"),
+        tokens_out=trace.get("total_tokens_out"),
     )
     scores: dict = {}
     for spec in graders:

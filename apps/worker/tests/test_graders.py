@@ -415,6 +415,84 @@ def test_cost_under_invalid_cost_usd_is_an_item_level_error(bad_cost):
     assert error is not None and "cost_usd" in error
 
 
+# ---- token_budget -----------------------------------------------------------
+
+
+def test_token_budget_scores_one_within_and_at_budget():
+    context = GradeContext(tokens_in=40, tokens_out=60)
+    within = grade("token_budget", None, context, {"max_total_tokens": 101})
+    assert within.score == 1.0
+    assert within.detail == {
+        "tokens_in": 40,
+        "tokens_out": 60,
+        "total_tokens": 100,
+        "max_total_tokens": 101,
+        "max_output_tokens": None,
+    }
+    exact = grade(
+        "token_budget",
+        "ignored",
+        context,
+        {"max_total_tokens": 100, "max_output_tokens": 60},
+    )
+    assert exact.score == 1.0
+
+
+def test_token_budget_scores_zero_over_total_or_output_budget():
+    context = GradeContext(tokens_in=40, tokens_out=60)
+    over_total = grade("token_budget", "ok", context, {"max_total_tokens": 99})
+    assert over_total.score == 0.0
+    assert over_total.detail["reason"] == "over max_total_tokens"
+
+    over_output = grade(
+        "token_budget",
+        "ok",
+        context,
+        {"max_total_tokens": 100, "max_output_tokens": 59},
+    )
+    assert over_output.score == 0.0
+    assert over_output.detail["reason"] == "over max_output_tokens"
+
+
+@pytest.mark.parametrize(
+    "context",
+    [
+        GradeContext(tokens_in=None, tokens_out=60),
+        GradeContext(tokens_in=40, tokens_out=None),
+        GradeContext(),
+    ],
+)
+def test_token_budget_missing_usage_is_an_item_level_error(context):
+    result, error = asyncio.run(
+        run_grader("token_budget", "ok", context, {"max_total_tokens": 100})
+    )
+    assert result is None
+    assert error is not None and "token usage" in error
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {},
+        {"max_total_tokens": 0},
+        {"max_total_tokens": -5},
+        {"max_output_tokens": 1.5},
+        {"max_output_tokens": "100"},
+        {"max_total_tokens": True},
+    ],
+)
+def test_token_budget_invalid_config_is_an_item_level_error(config):
+    result, error = asyncio.run(
+        run_grader(
+            "token_budget",
+            "ok",
+            GradeContext(tokens_in=40, tokens_out=60),
+            config,
+        )
+    )
+    assert result is None
+    assert error is not None and ("token_budget" in error or "positive integer" in error)
+
 # ---- json_path_equals -------------------------------------------------------
 
 

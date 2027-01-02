@@ -584,6 +584,41 @@ class AllowedTools:
         )
 
 
+def _positive_int(config: dict, key: str) -> int | None:
+    value = config.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise ValueError(f"'{key}' must be a positive integer")
+    return value
+
+
+class TokenBudget:
+    name = "token_budget"
+
+    async def grade(self, output: Any, context: GradeContext, config: dict) -> GradeResult:
+        max_total = _positive_int(config, "max_total_tokens")
+        max_output = _positive_int(config, "max_output_tokens")
+        if max_total is None and max_output is None:
+            raise ValueError("token_budget requires max_total_tokens and/or max_output_tokens")
+        if context.tokens_in is None or context.tokens_out is None:
+            raise ValueError("token_budget requires token usage, but tokens_in/tokens_out is None")
+
+        total = context.tokens_in + context.tokens_out
+        detail = {
+            "tokens_in": context.tokens_in,
+            "tokens_out": context.tokens_out,
+            "total_tokens": total,
+            "max_total_tokens": max_total,
+            "max_output_tokens": max_output,
+        }
+        if max_total is not None and total > max_total:
+            return GradeResult(0.0, {**detail, "reason": "over max_total_tokens"})
+        if max_output is not None and context.tokens_out > max_output:
+            return GradeResult(0.0, {**detail, "reason": "over max_output_tokens"})
+        return GradeResult(1.0, detail)
+
+
 BUILTINS = (
     JsonSchema(),
     ValidJson(),
@@ -599,4 +634,5 @@ BUILTINS = (
     CostUnder(),
     JsonPathEquals(),
     AllowedTools(),
+    TokenBudget(),
 )

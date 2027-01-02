@@ -190,6 +190,20 @@
       }
     },
     {
+      "name": "token_budget",
+      "kind": "deterministic",
+      "description": "Scores 1 when the call's token usage stays within the configured total and/or output budget. Errors when usage was not recorded.",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "max_total_tokens": { "type": "integer", "minimum": 1, "title": "Max total tokens" },
+          "max_output_tokens": { "type": "integer", "minimum": 1, "title": "Max output tokens" }
+        },
+        "anyOf": [{ "required": ["max_total_tokens"] }, { "required": ["max_output_tokens"] }],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "no_pii",
       "kind": "deterministic",
       "description": "Scores 1 when the output contains no PII or secrets.",
